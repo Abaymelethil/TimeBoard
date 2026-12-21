@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">TimeBoard</string>
+    <string name="table_desc">Weekly timetable</string>
+    <string name="exam_desc">Next exam countdown</string>
+</resources>
