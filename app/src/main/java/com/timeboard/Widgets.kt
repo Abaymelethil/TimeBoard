@@ -18,9 +18,13 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
@@ -86,7 +90,18 @@ suspend fun refreshExam(c: Context) { ExamWidget().updateAll(c) }
 suspend fun refreshAll(c: Context) { refreshTable(c); refreshExam(c) }
 
 class RefreshWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
-    override suspend fun doWork(): Result { refreshAll(applicationContext); return Result.success() }
+    override suspend fun doWork(): Result {
+        refreshAll(applicationContext)
+        scheduleMinuteTick(applicationContext)
+        return Result.success()
+    }
+}
+
+class RefreshAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        refreshAll(context)
+        scheduleMinuteTick(context)
+    }
 }
 
 class TableWidget : GlanceAppWidget() {
@@ -115,7 +130,8 @@ class TableWidget : GlanceAppWidget() {
             val cellFont = if (oneRow) 8.sp else if (twoRow) 10.sp else 11.sp
             val labelFont = if (oneRow) 8.sp else if (twoRow) 9.sp else 10.sp
 
-            Column(GlanceModifier.fillMaxSize().background(p.bg).cornerRadius(widgetRadius).padding(outerPad)) {
+            Column(GlanceModifier.fillMaxSize().background(p.bg).cornerRadius(widgetRadius).padding(outerPad)
+                .clickable(actionRunCallback<RefreshAction>())) {
                 Row(GlanceModifier.fillMaxWidth().height(headerH)) {
                     Box(GlanceModifier.width(dayW)) {}
                     for (i in 1..t.periods) {
@@ -179,13 +195,15 @@ class ExamWidget : GlanceAppWidget() {
             val numSize = if (compact) 24.sp else 38.sp
             val unitSize = if (compact) 12.sp else 16.sp
 
-            Box(GlanceModifier.fillMaxSize().background(p.bg).cornerRadius(radius).padding(pad),
+            Box(GlanceModifier.fillMaxSize().background(p.bg).cornerRadius(radius).padding(pad)
+                .clickable(actionRunCallback<RefreshAction>()),
                 contentAlignment = Alignment.Center) {
                 if (e == null) {
                     Text("No upcoming exams", style = TextStyle(color = p.muted, fontSize = 15.sp))
                 } else {
                     val diff = (e.at - System.currentTimeMillis()).coerceAtLeast(0)
-                    val d = diff / 86_400_000; val h = diff / 3_600_000 % 24; val m = diff / 60_000 % 60
+                    val totalMin = (diff + 59_999) / 60_000
+                    val d = totalMin / 1_440; val h = (totalMin / 60) % 24; val m = totalMin % 60
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Num("$d", p, numSize); Unit("d ", p, unitSize)
@@ -246,6 +264,10 @@ fun scheduleMinuteTick(context: Context) {
     )
     val nextMin = (System.currentTimeMillis() / 60_000 + 1) * 60_000 + 250
     val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
-    if (canExact) am.setExactAndAllowWhileIdle(AlarmManager.RTC, nextMin, pi)
-    else am.setAndAllowWhileIdle(AlarmManager.RTC, nextMin, pi)
+    try {
+        if (canExact) am.setExactAndAllowWhileIdle(AlarmManager.RTC, nextMin, pi)
+        else am.setAndAllowWhileIdle(AlarmManager.RTC, nextMin, pi)
+    } catch (_: SecurityException) {
+        am.setAndAllowWhileIdle(AlarmManager.RTC, nextMin, pi)
+    }
 }
