@@ -3,6 +3,8 @@ package com.timeboard
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
+import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -96,10 +98,16 @@ fun TimetableTab() {
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Time", Modifier.width(40.dp), fontSize = 10.sp, color = Color(0xFF8A8A96))
+            val is24h = DateFormat.is24HourFormat(ctx)
+            fun fmtMin(m: Int): String {
+                val h = m / 60; val min = m % 60
+                return if (is24h) "%02d:%02d".format(h, min)
+                else "%d:%02d%s".format(if (h % 12 == 0) 12 else h % 12, min, if (h < 12) "a" else "p")
+            }
             for (p in 0 until t.periods) {
                 val slot = t.slots.getOrElse(p) { PeriodSlot() }
                 val label = if (slot.startMin >= 0 && slot.endMin > slot.startMin)
-                    "%02d:%02d\n%02d:%02d".format(slot.startMin / 60, slot.startMin % 60, slot.endMin / 60, slot.endMin % 60)
+                    "${fmtMin(slot.startMin)}\n${fmtMin(slot.endMin)}"
                 else "Set"
                 Box(
                     Modifier.weight(1f).padding(horizontal = 2.dp)
@@ -115,11 +123,13 @@ fun TimetableTab() {
                                         update(t.copy(slots = t.slots.mapIndexed { idx, old ->
                                             if (idx == p) PeriodSlot(sMin, eMin) else old
                                         }))
+                                    } else {
+                                        Toast.makeText(ctx, "End time must be after start time", Toast.LENGTH_SHORT).show()
                                     }
-                                }, defEnd / 60, defEnd % 60, true)
+                                }, defEnd / 60, defEnd % 60, is24h)
                                 endDlg.setTitle("Period ${p + 1} end")
                                 endDlg.show()
-                            }, defStart / 60, defStart % 60, true)
+                            }, defStart / 60, defStart % 60, is24h)
                             startDlg.setTitle("Period ${p + 1} start")
                             startDlg.show()
                         }

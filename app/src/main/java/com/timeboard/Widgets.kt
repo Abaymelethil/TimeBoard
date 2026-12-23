@@ -47,7 +47,8 @@ private data class WidgetPalette(
     val fg: ColorProvider,
     val muted: ColorProvider,
     val edge: ColorProvider,
-    val accent: ColorProvider
+    val accent: ColorProvider,
+    val activeBg: ColorProvider
 )
 
 private fun paletteFor(theme: WidgetTheme): WidgetPalette = when (theme) {
@@ -57,7 +58,8 @@ private fun paletteFor(theme: WidgetTheme): WidgetPalette = when (theme) {
         fg = ColorProvider(Color(0xFFEDEDF2)),
         muted = ColorProvider(Color(0xFF8A8A96)),
         edge = ColorProvider(Color(0xFF2C2C36)),
-        accent = ColorProvider(Color(0xFFB8C7FF))
+        accent = ColorProvider(Color(0xFF8FA8FF)),
+        activeBg = ColorProvider(Color(0x338FA8FF))
     )
     WidgetTheme.WHITE -> WidgetPalette(
         bg = ColorProvider(Color(0xFFFFFFFF)),
@@ -65,7 +67,8 @@ private fun paletteFor(theme: WidgetTheme): WidgetPalette = when (theme) {
         fg = ColorProvider(Color(0xFF111116)),
         muted = ColorProvider(Color(0xFF6E6E7A)),
         edge = ColorProvider(Color(0xFFDCDCE4)),
-        accent = ColorProvider(Color(0xFF3B5BDB))
+        accent = ColorProvider(Color(0xFF3B5BDB)),
+        activeBg = ColorProvider(Color(0x263B5BDB))
     )
     WidgetTheme.TRANSPARENT -> WidgetPalette(
         bg = ColorProvider(Color(0x00000000)),
@@ -73,7 +76,8 @@ private fun paletteFor(theme: WidgetTheme): WidgetPalette = when (theme) {
         fg = ColorProvider(Color(0xFFFFFFFF)),
         muted = ColorProvider(Color(0xB3FFFFFF)),
         edge = ColorProvider(Color(0x4DFFFFFF)),
-        accent = ColorProvider(Color(0xFFB8C7FF))
+        accent = ColorProvider(Color(0xFF8FA8FF)),
+        activeBg = ColorProvider(Color(0x408FA8FF))
     )
     WidgetTheme.TRANSLUCENT -> WidgetPalette(
         bg = ColorProvider(Color(0x8816161C)),
@@ -81,7 +85,8 @@ private fun paletteFor(theme: WidgetTheme): WidgetPalette = when (theme) {
         fg = ColorProvider(Color(0xFFFFFFFF)),
         muted = ColorProvider(Color(0xB3EDEDF2)),
         edge = ColorProvider(Color(0x4DFFFFFF)),
-        accent = ColorProvider(Color(0xFFB8C7FF))
+        accent = ColorProvider(Color(0xFF8FA8FF)),
+        activeBg = ColorProvider(Color(0x408FA8FF))
     )
 }
 
@@ -160,7 +165,9 @@ class TableWidget : GlanceAppWidget() {
                         }
                         for (period in 0 until t.periods) {
                             val isActiveCell = isToday && period == activePeriod
-                            Box(GlanceModifier.defaultWeight().fillMaxHeight(), contentAlignment = Alignment.Center) {
+                            val cellMod = GlanceModifier.defaultWeight().fillMaxHeight()
+                                .let { if (isActiveCell) it.background(p.activeBg).cornerRadius(rowRadius) else it }
+                            Box(cellMod, contentAlignment = Alignment.Center) {
                                 Text(
                                     t.cells[d][period],
                                     maxLines = 1,
