@@ -262,7 +262,15 @@ fun scheduleMinuteTick(context: Context) {
         context, 0, Intent(context, MinuteTickReceiver::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    val nextMin = (System.currentTimeMillis() / 60_000 + 1) * 60_000 + 250
+    var nextMin = (System.currentTimeMillis() / 60_000 + 1) * 60_000 + 250
+    val cal = Calendar.getInstance().apply { timeInMillis = nextMin }
+    if (cal.get(Calendar.HOUR_OF_DAY) < 6) {
+        cal.set(Calendar.HOUR_OF_DAY, 6)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 250)
+        nextMin = cal.timeInMillis
+    }
     val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
     try {
         if (canExact) am.setExactAndAllowWhileIdle(AlarmManager.RTC, nextMin, pi)
